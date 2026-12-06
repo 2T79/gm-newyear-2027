@@ -530,7 +530,7 @@
         class="w-[42px] shrink-0 flex flex-col items-center justify-between bg-[#FFF9EE]/92 border-[2.2px] border-[#5C3A21] rounded-[18px] py-1 px-0.5 shadow-md"
         aria-label="이불 온도계"
       >
-        <span class="font-title text-[9px] text-[#7A441F] leading-none tracking-tight">이불온도</span>
+        <span class="font-title text-[9px] text-[#7A441F] leading-none tracking-tight">개명온도</span>
         <svg viewBox="0 0 36 68" class="w-[32px] h-[52px] overflow-visible my-0.5">
           <defs>
             <linearGradient id="mercury-grad" x1="0" y1="1" x2="0" y2="0">
@@ -2082,11 +2082,23 @@
         if (newEntry.type === 'attend') {
           thanksSvgWrap.innerHTML = createTangerineSVG(newEntry, false, true);
           thanksHeading.textContent = '따끈한 귤 잘 받았어요!';
-          thanksText.innerHTML = `<span class="text-[#D94D0F]">${escapeHtml(name)}</span>님, 따끈한 귤 잘 받았습니다!<br/>1월 7일에 반갑게 뵈어요 🍊`;
+          thanksText.innerHTML = `
+            <div class="text-center">
+              <div class="text-[#D94D0F] text-[27px] leading-tight mb-1">${escapeHtml(name)}님,</div>
+              <div class="whitespace-nowrap text-[22px] sm:text-[23px] leading-snug">따뜻한 귤 잘 받았습니다!</div>
+              <div class="text-[20px] sm:text-[21px] leading-snug mt-1">1월 7일에 반갑게 뵈어요 🍊</div>
+            </div>
+          `;
         } else {
           thanksSvgWrap.innerHTML = createTeaCupSVG(newEntry, false, true);
           thanksHeading.textContent = '따뜻한 마음 고맙습니다!';
-          thanksText.innerHTML = `<span class="text-[#B5480D]">${escapeHtml(name)}</span>님, 아쉽지만 따뜻한 마음 고맙습니다!<br/>새해 복 많이 받으세요 🍵`;
+          thanksText.innerHTML = `
+            <div class="text-center">
+              <div class="text-[#B5480D] text-[27px] leading-tight mb-1">${escapeHtml(name)}님,</div>
+              <div class="whitespace-nowrap text-[22px] sm:text-[23px] leading-snug">따뜻한 마음 고맙습니다!</div>
+              <div class="text-[20px] sm:text-[21px] leading-snug mt-1">새해 복 많이 받으세요 🍵</div>
+            </div>
+          `;
         }
 
         const tModal = document.getElementById('thanks-modal');
