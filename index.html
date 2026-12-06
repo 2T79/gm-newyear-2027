@@ -749,7 +749,15 @@
         <button onclick="closeReadModal()" class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-[#F3DFC5] border-2 border-[#5C3A21] text-[#5C3A21] font-bold text-lg flex items-center justify-center active:scale-90">✕</button>
 
         <div class="flex flex-col items-center text-center">
-          <div id="read-svg-wrap" class="w-24 h-24 mb-1 flex items-center justify-center"></div>
+          <!-- 4번 터치 시 수정/삭제 메뉴 오픈되는 귤/찻잔 버튼 -->
+          <button
+            type="button"
+            id="read-svg-wrap"
+            onclick="handleItemSecretTap()"
+            class="w-24 h-24 mb-1 flex items-center justify-center select-none active:scale-95 transition"
+            title="4번 터치하면 수정/삭제 메뉴가 열려요"
+          ></button>
+
           <span id="read-badge" class="inline-block px-3.5 py-1 rounded-full text-[14px] font-title border-[1.8px] border-[#5C3A21] mb-1.5"></span>
           <h3 id="read-name" class="font-title text-[26px] text-[#4A2B16] mb-3"></h3>
 
@@ -776,10 +784,10 @@
             </button>
           </div>
 
-          <!-- 본인 작성 귤/귤차 수정 및 삭제 액션 바 -->
+          <!-- 4번 터치 시 나타나는 수정 및 삭제 버튼 -->
           <div id="owner-actions" class="hidden w-full mt-3 pt-3 border-t-2 border-dashed border-[#DFC09B] grid grid-cols-2 gap-2">
             <button onclick="editCurrentEntry()" class="hand-pill rounded-xl py-2 px-3 text-[14.5px] font-title text-[#4A2B16] bg-[#FFF2D6]">
-              ✏️ 내 글 수정하기
+              ✏️ 수정하기
             </button>
             <button onclick="deleteCurrentEntry()" class="hand-pill rounded-xl py-2 px-3 text-[14.5px] font-title text-[#9E2414] bg-[#FFE3DF]">
               🗑️ 삭제하기
@@ -1178,6 +1186,10 @@
     let inviteTapCount = 0;
     let inviteTapResetTimer = null;
     let inviteEditMode = false;
+
+    // 귤/찻잔 4번 연속 터치로 수정/삭제 메뉴 노출
+    let itemTapCount = 0;
+    let itemTapResetTimer = null;
 
     const TANGERINE_STYLE_NAMES = ['활짝 웃음', '윙크', '눈웃음', '볼터치', '선글라스'];
     const TEACUP_STYLE_NAMES = ['그리워요', '아쉬워요', '눈물 핑', '마음만 짠', '다음엔 꼭'];
@@ -1700,23 +1712,29 @@
       }
     }
 
-    function refreshOwnerActionBar(item) {
-      const ownerBar = document.getElementById('owner-actions');
-      if (!ownerBar) return;
-      const myUid = window.FB?.currentUid;
-      const isOwner = Boolean(item && (item.isMine || (myUid && item.authorUid === myUid)));
-      if (isOwner) {
-        ownerBar.classList.remove('hidden');
-      } else {
-        ownerBar.classList.add('hidden');
+    // 귤/찻잔 모양 4번 터치 시 수정/삭제 메뉴 오픈
+    function handleItemSecretTap() {
+      itemTapCount += 1;
+      clearTimeout(itemTapResetTimer);
+
+      if (itemTapCount >= 4) {
+        itemTapCount = 0;
+        const ownerBar = document.getElementById('owner-actions');
+        if (ownerBar) {
+          ownerBar.classList.remove('hidden');
+        }
+        showToast('🔓', '수정 및 삭제 메뉴가 열렸어요!');
+        return;
       }
+
+      itemTapResetTimer = setTimeout(() => {
+        itemTapCount = 0;
+      }, 900);
     }
 
     function editCurrentEntry() {
       const item = entries.find(e => e.id === currentModalEntryId);
-      const myUid = window.FB?.currentUid;
-      const isOwner = Boolean(item && (item.isMine || (myUid && item.authorUid === myUid)));
-      if (!item || !isOwner) return;
+      if (!item) return;
 
       const targetId = item.id;
       closeReadModal();
@@ -1726,9 +1744,9 @@
 
     function deleteCurrentEntry() {
       const item = entries.find(e => e.id === currentModalEntryId);
-      const myUid = window.FB?.currentUid;
-      const isOwner = Boolean(item && (item.isMine || (myUid && item.authorUid === myUid)));
-      if (!item || !isOwner) return;
+      if (!item) return;
+
+      if (!confirm(`'${item.name}' 님의 안부를 정말 삭제할까요?`)) return;
 
       const targetId = item.id;
       const targetName = item.name;
@@ -1753,6 +1771,14 @@
       if (!item) return;
 
       clearTimeout(peelAnimTimer);
+      itemTapCount = 0;
+      clearTimeout(itemTapResetTimer);
+
+      // 모달 열 때마다 수정/삭제 바 기본 숨김 처리 (4번 터치해야 노출)
+      const ownerBar = document.getElementById('owner-actions');
+      if (ownerBar) {
+        ownerBar.classList.add('hidden');
+      }
 
       if (btnEl) {
         btnEl.classList.remove('animate-tap-pop');
@@ -1792,7 +1818,6 @@
       document.getElementById('read-name').textContent = `${item.name} 님`;
       document.getElementById('read-message').textContent = item.message;
       updateReactionCounters(item);
-      refreshOwnerActionBar(item);
 
       const modal = document.getElementById('read-modal');
       const card = document.getElementById('read-modal-card');
@@ -1841,9 +1866,13 @@
 
     function closeReadModal() {
       clearTimeout(peelAnimTimer);
+      itemTapCount = 0;
+      clearTimeout(itemTapResetTimer);
       const modal = document.getElementById('read-modal');
       const peelOverlay = document.getElementById('peel-animation-overlay');
       const card = document.getElementById('read-modal-card');
+      const ownerBar = document.getElementById('owner-actions');
+      if (ownerBar) ownerBar.classList.add('hidden');
       peelOverlay.classList.add('hidden');
       peelOverlay.classList.remove('flex');
       card.classList.remove('hidden', 'card-bloom-in');
@@ -1869,7 +1898,7 @@
         formPreviewColor = existingItem.color || 0;
         formPreviewLeaf = Boolean(existingItem.hasLeaf);
 
-        if (modalTitleEl) modalTitleEl.textContent = '✏️ 내 안부 수정하기';
+        if (modalTitleEl) modalTitleEl.textContent = '✏️ 안부 수정하기';
         if (submitBtnEl) submitBtnEl.textContent = '수정 내용 저장하기 ✨';
 
         selectEntryType(existingItem.type, true);
@@ -1993,7 +2022,7 @@
 
       const myUid = window.FB?.currentUid || ('local_' + Date.now());
 
-      // 내 글 수정 모드인 경우
+      // 수정 모드인 경우
       if (editingEntryId) {
         const target = entries.find(item => item.id === editingEntryId);
         if (target) {
@@ -2019,7 +2048,7 @@
           const updatedId = target.id;
           closeSubmitModal();
           renderAll(updatedId);
-          showToast('✏️', `${name}님의 글을 수정했어요!`);
+          showToast('✏️', `${name}님의 안부를 수정했어요!`);
           return;
         }
       }
@@ -2054,7 +2083,7 @@
       entries.push(newEntry);
       closeSubmitModal();
 
-      // 1) 바구니/상으로 시선을 맞추고 ⤵️ 데굴데굴 안착 모션 먼저 감상!
+      // 1) 바구니/상으로 시선을 맞추고 ⤵️ 데굴데굴 안착 모션 감상
       const stageEl = document.getElementById(newEntry.type === 'attend' ? 'basket-stage' : 'table-stage');
       if (stageEl) {
         stageEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2072,7 +2101,7 @@
         if (landedBtn) spawnPeelParticles(landedBtn, newEntry.type === 'attend');
       }, 480);
 
-      // 3) 데굴데굴 안착이 끝난 직후 💌 손글씨 자동 감사 카드 팝업 오픈
+      // 3) 데굴데굴 안착 직후 💌 손글씨 자동 감사 카드 팝업 오픈
       clearTimeout(thanksDelayTimer);
       thanksDelayTimer = setTimeout(() => {
         const thanksSvgWrap = document.getElementById('thanks-svg-wrap');
@@ -2342,8 +2371,6 @@
     // ---------------------------------------------------------
     // 11. 앱 초기화
     // ---------------------------------------------------------
-    // 11. 앱 초기화 및 Firebase 실시간 연동
-    // ---------------------------------------------------------
     function handleLayoutResize() {
       fitHeaderLines();
       fitStagesToViewport();
@@ -2373,7 +2400,6 @@
       const entriesCol = collection(db, 'apps', APP_ID, 'entries');
       onSnapshot(entriesCol, (snapshot) => {
         if (snapshot.empty && entries.length === 0) {
-          // 최초 빈 상태일 때 안내
           renderAll();
           return;
         }
